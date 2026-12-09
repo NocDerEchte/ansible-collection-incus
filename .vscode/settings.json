@@ -1,0 +1,10 @@
+{
+  "editor.tabSize": 2,
+  "editor.guides.bracketPairs": true,
+  "diffEditor.ignoreTrimWhitespace": true,
+  "chat.instructionsFilesLocations": {
+    "AGENTS.md": true,
+    ".github/instructions": false
+  },
+  "ansible.python.interpreterPath": "${workspaceFolder}/.venv/bin/python"
+}
