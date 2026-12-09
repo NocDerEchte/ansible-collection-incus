@@ -1,0 +1,177 @@
+#!/usr/bin/python
+
+
+import json
+from http import HTTPMethod
+from urllib.error import HTTPError, URLError
+
+from ansible.module_utils.basic import AnsibleModule
+from ansible.module_utils.urls import open_url
+
+
+class IncusClientException(Exception):
+    def __init__(self, msg: str, **kwargs: object) -> None:
+        self.msg = msg
+        self.kwargs = kwargs
+
+
+class IncusNetworkManagement:
+    def __init__(self, module: AnsibleModule) -> None:
+        self.module = module
+
+        self.url: str = self.module.params["url"] or "/var/lib/incus/unix.socket"
+        self.name: str = self.module.params["name"]
+        self.state: str = self.module.params["state"] or "present"
+        self.type: str = self.module.params["type"] or "bridge"
+        self.config: dict[str, str | int | bool] = self.module.params["config"] or {}
+        self.description = self.module.params["description"] or ""
+
+        self.result = {"changed": False, "msg": ""}
+
+        self.url_base_path: str = "1.0/networks"
+
+        self.STATE_MAP = {
+            "present": self._state_present,
+            "absent": self._state_absent,
+        }
+
+    def _do_request(
+        self,
+        url_path: str,
+        method: HTTPMethod = HTTPMethod.GET,
+        data: dict[str, object] | None = None,
+        ok_response_codes: tuple[int, ...] = (200,),
+    ) -> tuple[int, bytes]:
+        is_socket: bool = self.url.startswith(("unix:", "/"))
+
+        if is_socket:
+            request_url: str = f"http://localhost/{url_path.lstrip('/')}"
+        else:
+            request_url: str = f"{self.url.rstrip('/')}/{url_path.lstrip('/')}"
+
+        socket_path: str | None = self.url.removeprefix("unix:") if is_socket else None
+        body = json.dumps(data).encode("utf-8") if data is not None else None
+
+        try:
+            with open_url(
+                url=request_url,
+                unix_socket=socket_path,
+                method=method.value,
+                headers={"Content-Type": "application/json"},
+                data=body,
+            ) as response:
+                status = response.getcode()
+                response_body = response.read()
+        except HTTPError as e:
+            with e:
+                status = e.code
+                response_body = e.read()
+        except (URLError, OSError) as error:
+            self.module.fail_json(msg=f"Error communicating with Incus: {error}")
+
+        if status not in ok_response_codes:
+            self.module.fail_json(
+                msg="Error communicating with Incus",
+                status_code=status,
+                response=response_body.decode("utf-8", errors="replace"),
+            )
+
+        return status, response_body
+
+    def _get_network_info(self) -> dict[str, object] | None:
+        code, body = self._do_request(
+            f"{self.url_base_path}/{self.name}",
+            ok_response_codes=(200, 404),
+        )
+
+        return json.loads(body) if code == 200 else None
+
+    def _create_network(self) -> dict[str, object]:
+        data = {
+            "name": self.name,
+            "type": self.type,
+            "config": self.config,
+            "description": self.description,
+        }
+
+        _, body = self._do_request(f"{self.url_base_path}", ok_response_codes=(201,), method=HTTPMethod.POST, data=data)
+
+        return json.loads(body)
+
+    def _delete_network(self) -> None:
+        _, body = self._do_request(f"{self.url_base_path}/{self.name}", method=HTTPMethod.DELETE)
+
+        return json.loads(body)
+
+    def _update_network(self) -> dict[str, object] | None:
+        data = {
+            "name": self.name,
+            "type": self.type,
+            "config": self.config,
+            "description": self.description,
+        }
+
+        _, body = self._do_request(f"{self.url_base_path}/{self.name}", method=HTTPMethod.PUT, data=data)
+
+        return json.loads(body)
+
+    def _state_present(self) -> None:
+        current_network = self._get_network_info()
+
+        if current_network is None:
+            new_network = self._create_network()
+            self.module.exit_json(changed=True, network=new_network)
+
+        current_metadata = current_network.get("metadata", {})
+
+        if not isinstance(current_metadata, dict):
+            self.module.fail_json(msg="Invalid Incus response: metadata must be a dictionary")
+
+        if (
+            current_metadata.get("config", {}) != self.config
+            or current_metadata.get("description", "") != self.description
+            or current_metadata.get("type", "") != self.type
+        ):
+            self._update_network()
+            self.module.exit_json(changed=True, network=None)
+
+        self.module.exit_json(changed=False, network=current_network)
+
+    def _state_absent(self) -> None:
+        current_network = self._get_network_info()
+
+        if current_network is None:
+            self.module.exit_json(changed=False, network=current_network)
+
+        self._delete_network()
+        self.module.exit_json(changed=True, network=None)
+
+    def run(self) -> None:
+
+        if self.module.check_mode:
+            self.module.exit_json(changed=False, msg="")
+
+        func = self.STATE_MAP[self.state]
+
+        func()
+
+
+def main():
+    module_args = {
+        "url": {"type": "str", "required": False},
+        "name": {"type": "str", "required": True},
+        "state": {"type": "str", "required": False},
+        "config": {"type": "dict", "required": False},
+        "type": {"type": "str", "required": False},
+        "description": {"type": "str", "required": False},
+    }
+
+    module: AnsibleModule = AnsibleModule(argument_spec=module_args, supports_check_mode=False)
+
+    incus_network_management: IncusNetworkManagement = IncusNetworkManagement(module)
+
+    incus_network_management.run()
+
+
+if __name__ == "__main__":
+    main()

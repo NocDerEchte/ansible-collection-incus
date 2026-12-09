@@ -1,0 +1,31 @@
+[project]
+name = "ansible-collection-incus"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "NocDerEchte" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "ansible>=15.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "ansible-lint>=26.11.1",
+    "antsibull-docs>=2.29.2",
+    "go-task-bin>=3.55.0",
+    "pyrefly>=1.5.2",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pyrefly]
+project-includes = [
+    "**/*.py*",
+    "**/*.ipynb",
+]
+preset = "strict"
