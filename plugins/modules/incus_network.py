@@ -25,6 +25,8 @@ class IncusNetworkManagement:
         self.STATE_MAP = {
             "present": self._state_present,
             "absent": self._state_absent,
+            "present_check_mode": self._state_present_check_mode,
+            "absent_check_mode": self._state_absent_check_mode,
         }
 
     def _do_request(
@@ -148,14 +150,51 @@ class IncusNetworkManagement:
         updated_network = self._get_network_info()
         return {"changed": True, "diff": {"before": current_network, "after": updated_network}}
 
+    def _state_present_check_mode(self) -> dict[str, object]:
+
+        current_network = self._get_network_info()
+
+        desired_network = {
+            "name": self.name,
+            "type": self.type,
+            "config": self.config,
+            "description": self.description,
+        }
+        if current_network is None:
+            return {"changed": True, "diff": {"before": current_network, "after": desired_network}}
+
+        if (
+            current_network.get("config", {}) != self.config
+            or current_network.get("description", "") != self.description
+            or current_network.get("type", "") != self.type
+        ):
+            desired_network = {
+                **current_network,
+                "name": self.name,
+                "type": self.type,
+                "config": self.config,
+                "description": self.description,
+            }
+            return {"changed": True, "diff": {"before": current_network, "after": desired_network}}
+
+        return {"changed": False, "diff": {"before": current_network, "after": current_network}}
+
+    def _state_absent_check_mode(self) -> dict[str, object]:
+        current_network = self._get_network_info()
+
+        if current_network is None:
+            return {"changed": False, "diff": {"before": current_network, "after": None}}
+
+        return {"changed": True, "diff": {"before": current_network, "after": None}}
+
     def run(self) -> None:
 
         if self.module.check_mode:
-            self.module.exit_json(changed=False, msg="")
+            func = self.STATE_MAP[f"{self.state}_check_mode"]
+        else:
+            func = self.STATE_MAP[self.state]
 
-        func = self.STATE_MAP[self.state]
         result = func()
-
         self.module.exit_json(**result)
 
 
@@ -163,7 +202,10 @@ def main():
     empty_config: dict[str, object] = {}
 
     module_args = {
-        "name": {"type": "str", "required": True},
+        "name": {
+            "type": "str",
+            "required": True,
+        },
         "url": {
             "type": "str",
             "required": False,
@@ -190,9 +232,18 @@ def main():
             "choices": ["present", "absent"],
             "default": "present",
         },
+        "authentication": {
+            "type": "bool",
+            "required": False,
+            "default": False,
+        },
+        "password": {
+            "type": "str",
+            "required": False,
+        },
     }
 
-    module: AnsibleModule = AnsibleModule(argument_spec=module_args, supports_check_mode=False)
+    module: AnsibleModule = AnsibleModule(argument_spec=module_args, supports_check_mode=True)
 
     incus_network_management: IncusNetworkManagement = IncusNetworkManagement(module)
 
