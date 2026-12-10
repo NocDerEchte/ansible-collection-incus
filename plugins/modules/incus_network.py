@@ -1,32 +1,24 @@
 #!/usr/bin/python
 
-
 import json
 from http import HTTPMethod
+from json import JSONDecodeError
 from urllib.error import HTTPError, URLError
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible.module_utils.urls import open_url
 
 
-class IncusClientException(Exception):
-    def __init__(self, msg: str, **kwargs: object) -> None:
-        self.msg = msg
-        self.kwargs = kwargs
-
-
 class IncusNetworkManagement:
     def __init__(self, module: AnsibleModule) -> None:
         self.module = module
 
-        self.url: str = self.module.params["url"] or "/var/lib/incus/unix.socket"
+        self.url: str = self.module.params["url"]
         self.name: str = self.module.params["name"]
-        self.state: str = self.module.params["state"] or "present"
-        self.type: str = self.module.params["type"] or "bridge"
-        self.config: dict[str, str | int | bool] = self.module.params["config"] or {}
-        self.description = self.module.params["description"] or ""
-
-        self.result = {"changed": False, "msg": ""}
+        self.state: str = self.module.params["state"]
+        self.type: str = self.module.params["type"]
+        self.config: dict[str, object] = self.module.params["config"]
+        self.description = self.module.params["description"]
 
         self.url_base_path: str = "1.0/networks"
 
@@ -63,11 +55,10 @@ class IncusNetworkManagement:
                 status = response.getcode()
                 response_body = response.read()
         except HTTPError as e:
-            with e:
-                status = e.code
-                response_body = e.read()
-        except (URLError, OSError) as error:
-            self.module.fail_json(msg=f"Error communicating with Incus: {error}")
+            status = e.code
+            response_body = e.read()
+        except (URLError, OSError) as e:
+            self.module.fail_json(msg=f"Error communicating with Incus: {e}")
 
         if status not in ok_response_codes:
             self.module.fail_json(
@@ -84,7 +75,10 @@ class IncusNetworkManagement:
             ok_response_codes=(200, 404),
         )
 
-        return json.loads(body) if code == 200 else None
+        try:
+            return json.loads(body)["metadata"] if code == 200 else None
+        except JSONDecodeError as e:
+            self.module.fail_json(msg=f"Error decoding response from Incus API : {e}")
 
     def _create_network(self) -> dict[str, object]:
         data = {
@@ -96,14 +90,20 @@ class IncusNetworkManagement:
 
         _, body = self._do_request(f"{self.url_base_path}", ok_response_codes=(201,), method=HTTPMethod.POST, data=data)
 
-        return json.loads(body)
+        try:
+            return json.loads(body)
+        except JSONDecodeError as e:
+            self.module.fail_json(msg=f"Error decoding response from Incus API : {e}")
 
-    def _delete_network(self) -> None:
+    def _delete_network(self) -> dict[str, object]:
         _, body = self._do_request(f"{self.url_base_path}/{self.name}", method=HTTPMethod.DELETE)
 
-        return json.loads(body)
+        try:
+            return json.loads(body)
+        except JSONDecodeError as e:
+            self.module.fail_json(msg=f"Error decoding response from Incus API : {e}")
 
-    def _update_network(self) -> dict[str, object] | None:
+    def _update_network(self) -> dict[str, object]:
         data = {
             "name": self.name,
             "type": self.type,
@@ -113,38 +113,40 @@ class IncusNetworkManagement:
 
         _, body = self._do_request(f"{self.url_base_path}/{self.name}", method=HTTPMethod.PUT, data=data)
 
-        return json.loads(body)
+        try:
+            return json.loads(body)
+        except JSONDecodeError as e:
+            self.module.fail_json(msg=f"Error decoding response from Incus API : {e}")
 
-    def _state_present(self) -> None:
+    def _state_present(self) -> dict[str, object]:
+
         current_network = self._get_network_info()
 
         if current_network is None:
-            new_network = self._create_network()
-            self.module.exit_json(changed=True, network=new_network)
-
-        current_metadata = current_network.get("metadata", {})
-
-        if not isinstance(current_metadata, dict):
-            self.module.fail_json(msg="Invalid Incus response: metadata must be a dictionary")
+            self._create_network()
+            new_network = self._get_network_info()
+            return {"changed": True, "diff": {"before": current_network, "after": new_network}}
 
         if (
-            current_metadata.get("config", {}) != self.config
-            or current_metadata.get("description", "") != self.description
-            or current_metadata.get("type", "") != self.type
+            current_network.get("config", {}) != self.config
+            or current_network.get("description", "") != self.description
+            or current_network.get("type", "") != self.type
         ):
             self._update_network()
-            self.module.exit_json(changed=True, network=None)
+            updated_network = self._get_network_info()
+            return {"changed": True, "diff": {"before": current_network, "after": updated_network}}
 
-        self.module.exit_json(changed=False, network=current_network)
+        return {"changed": False, "diff": {"before": current_network, "after": current_network}}
 
-    def _state_absent(self) -> None:
+    def _state_absent(self) -> dict[str, object]:
         current_network = self._get_network_info()
 
         if current_network is None:
-            self.module.exit_json(changed=False, network=current_network)
+            return {"changed": False, "diff": {"before": current_network, "after": current_network}}
 
         self._delete_network()
-        self.module.exit_json(changed=True, network=None)
+        updated_network = self._get_network_info()
+        return {"changed": True, "diff": {"before": current_network, "after": updated_network}}
 
     def run(self) -> None:
 
@@ -152,18 +154,42 @@ class IncusNetworkManagement:
             self.module.exit_json(changed=False, msg="")
 
         func = self.STATE_MAP[self.state]
+        result = func()
 
-        func()
+        self.module.exit_json(**result)
 
 
 def main():
+    empty_config: dict[str, object] = {}
+
     module_args = {
-        "url": {"type": "str", "required": False},
         "name": {"type": "str", "required": True},
-        "state": {"type": "str", "required": False},
-        "config": {"type": "dict", "required": False},
-        "type": {"type": "str", "required": False},
-        "description": {"type": "str", "required": False},
+        "url": {
+            "type": "str",
+            "required": False,
+            "default": "/var/lib/incus/unix.socket",
+        },
+        "type": {
+            "type": "str",
+            "required": False,
+            "default": "bridge",
+        },
+        "config": {
+            "type": "dict",
+            "required": False,
+            "default": empty_config,
+        },
+        "description": {
+            "type": "str",
+            "required": False,
+            "default": "",
+        },
+        "state": {
+            "type": "str",
+            "required": False,
+            "choices": ["present", "absent"],
+            "default": "present",
+        },
     }
 
     module: AnsibleModule = AnsibleModule(argument_spec=module_args, supports_check_mode=False)
