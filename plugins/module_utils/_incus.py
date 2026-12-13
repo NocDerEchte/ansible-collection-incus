@@ -1,0 +1,58 @@
+import json
+from http import HTTPMethod
+from urllib.error import HTTPError
+
+from ansible.module_utils.urls import open_url
+
+
+class IncusClientException(Exception):
+    def __init__(self, msg: str, **kwargs: object) -> None:
+        self.msg = msg
+        self.kwargs = kwargs
+
+
+class IncusClient:
+    def __init__(self, url: str):
+        self.url: str = url
+
+    def do_request(
+        self,
+        url: str,
+        method: HTTPMethod = HTTPMethod.GET,
+        body_json: dict[str, object] | None = None,
+        ok_error_codes: list[int] | None = None,
+    ):
+        is_socket: bool = self.url.startswith(("unix:", "/"))
+
+        if is_socket:
+            request_url: str = f"http://localhost/{url.lstrip('/')}"
+        else:
+            request_url: str = f"{self.url.rstrip('/')}/{url.lstrip('/')}"
+
+        socket_path: str | None = self.url.removeprefix("unix:") if is_socket else None
+        data = json.dumps(body_json).encode("utf-8") if body_json is not None else None
+
+        try:
+            try:
+                response = open_url(
+                    url=request_url,
+                    unix_socket=socket_path,
+                    method=method.value,
+                    headers={"Content-Type": "application/json"},
+                    data=data,
+                )
+            except HTTPError as e:
+                response = e
+
+            response_data = response.read()
+            response_json = json.loads(response_data)
+            response_type = response_json.get("type", None)
+
+            if response_type == "error":
+                if ok_error_codes is not None and response_json["error_code"] in ok_error_codes:
+                    return response_json
+                raise IncusClientException(msg=response_json["error"])
+            return response_json
+
+        except OSError as e:
+            raise IncusClientException(msg=f"error communicating with Incus server: {method.value} {url}: {e}") from e
