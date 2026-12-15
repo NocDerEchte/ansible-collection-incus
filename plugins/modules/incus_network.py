@@ -9,6 +9,8 @@ from ansible_collections.nocderechte.incus.plugins.module_utils._incus import In
 
 
 class IncusNetworkManagement:
+    API_BASE_PATH: str = "1.0/networks"
+
     def __init__(self, module: AnsibleModule) -> None:
         self.module = module
 
@@ -18,8 +20,6 @@ class IncusNetworkManagement:
         self.type: str = self.module.params["type"]
         self.config: dict[str, object] = self.module.params["config"]
         self.description = self.module.params["description"]
-
-        self.url_base_path: str = "1.0/networks"
 
         self.STATE_MAP = {
             "present": self._state_present,
@@ -32,7 +32,7 @@ class IncusNetworkManagement:
 
     def _get_network_info(self) -> tuple[dict[str, object] | None, Message]:
         response, headers = self.client.do_request(
-            f"{self.url_base_path}/{self.name}",
+            f"{self.API_BASE_PATH}/{self.name}",
             ok_error_codes=[404],
         )
 
@@ -54,12 +54,12 @@ class IncusNetworkManagement:
         }
 
         if not self.module.check_mode:
-            self.client.do_request(f"{self.url_base_path}", method=HTTPMethod.POST, body_json=body_json)
+            self.client.do_request(f"{self.API_BASE_PATH}", method=HTTPMethod.POST, body_json=body_json)
         self.actions.append("create")
 
     def _delete_network(self) -> None:
         if not self.module.check_mode:
-            self.client.do_request(f"{self.url_base_path}/{self.name}", method=HTTPMethod.DELETE)
+            self.client.do_request(f"{self.API_BASE_PATH}/{self.name}", method=HTTPMethod.DELETE)
         self.actions.append("delete")
 
     def _update_network(self, etag: str) -> None:
@@ -74,7 +74,7 @@ class IncusNetworkManagement:
 
         if not self.module.check_mode:
             self.client.do_request(
-                f"{self.url_base_path}/{self.name}",
+                f"{self.API_BASE_PATH}/{self.name}",
                 method=HTTPMethod.PATCH,
                 body_json=body_json,
                 request_headers=request_headers,
