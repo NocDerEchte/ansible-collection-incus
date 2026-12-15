@@ -1,6 +1,5 @@
 #!/usr/bin/python
 
-import json
 from email.message import Message
 from http import HTTPMethod
 
