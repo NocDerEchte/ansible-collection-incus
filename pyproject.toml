@@ -17,6 +17,7 @@ dev = [
     "antsibull-docs>=2.29.2",
     "go-task-bin>=3.55.0",
     "pyrefly>=1.5.2",
+    "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
 
@@ -29,3 +30,7 @@ project-includes = [
     "**/*.ipynb",
 ]
 preset = "strict"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
