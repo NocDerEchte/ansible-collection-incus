@@ -1,6 +1,7 @@
 #!/usr/bin/python
 
 import json
+from email.message import Message
 from http import HTTPMethod
 
 from ansible.module_utils.basic import AnsibleModule
@@ -30,20 +31,20 @@ class IncusNetworkManagement:
         self.actions = []
         self.diff = {"before": None, "after": None}
 
-    def _get_network_info(self) -> dict[str, object] | None:
-        response = self.client.do_request(
+    def _get_network_info(self) -> tuple[dict[str, object] | None, Message]:
+        response, headers = self.client.do_request(
             f"{self.url_base_path}/{self.name}",
             ok_error_codes=[404],
         )
 
         if response.get("type") == "error":
-            return None
+            return None, headers
 
         metadata = response.get("metadata")
         if not isinstance(metadata, dict):
             raise IncusClientException(msg="Invalid response from Incus server: metadata must be an object")
 
-        return metadata
+        return metadata, headers
 
     def _create_network(self) -> None:
         body_json = {
@@ -77,7 +78,7 @@ class IncusNetworkManagement:
 
     def _state_present(self) -> None:
 
-        current_network = self._get_network_info()
+        current_network, _ = self._get_network_info()
 
         if current_network is None:
             self._create_network()
