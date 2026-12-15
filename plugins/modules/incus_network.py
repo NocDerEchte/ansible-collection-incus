@@ -75,7 +75,7 @@ class IncusNetworkManagement:
         if not self.module.check_mode:
             self.client.do_request(
                 f"{self.url_base_path}/{self.name}",
-                method=HTTPMethod.PUT,
+                method=HTTPMethod.PATCH,
                 body_json=body_json,
                 request_headers=request_headers,
             )
