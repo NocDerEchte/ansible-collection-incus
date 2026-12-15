@@ -1,6 +1,6 @@
 #!/usr/bin/python
 
-import json
+from email.message import Message
 from http import HTTPMethod
 
 from ansible.module_utils.basic import AnsibleModule
@@ -30,20 +30,20 @@ class IncusNetworkManagement:
         self.actions = []
         self.diff = {"before": None, "after": None}
 
-    def _get_network_info(self) -> dict[str, object] | None:
-        response = self.client.do_request(
+    def _get_network_info(self) -> tuple[dict[str, object] | None, Message]:
+        response, headers = self.client.do_request(
             f"{self.url_base_path}/{self.name}",
             ok_error_codes=[404],
         )
 
         if response.get("type") == "error":
-            return None
+            return None, headers
 
         metadata = response.get("metadata")
         if not isinstance(metadata, dict):
             raise IncusClientException(msg="Invalid response from Incus server: metadata must be an object")
 
-        return metadata
+        return metadata, headers
 
     def _create_network(self) -> None:
         body_json = {
@@ -62,7 +62,7 @@ class IncusNetworkManagement:
             self.client.do_request(f"{self.url_base_path}/{self.name}", method=HTTPMethod.DELETE)
         self.actions.append("delete")
 
-    def _update_network(self) -> None:
+    def _update_network(self, etag: str) -> None:
         body_json = {
             "name": self.name,
             "type": self.type,
@@ -70,43 +70,54 @@ class IncusNetworkManagement:
             "description": self.description,
         }
 
+        request_headers = {"If-Match": etag}
+
         if not self.module.check_mode:
-            self.client.do_request(f"{self.url_base_path}/{self.name}", method=HTTPMethod.PUT, body_json=body_json)
+            self.client.do_request(
+                f"{self.url_base_path}/{self.name}",
+                method=HTTPMethod.PUT,
+                body_json=body_json,
+                request_headers=request_headers,
+            )
 
         self.actions.append("update")
 
     def _state_present(self) -> None:
 
-        current_network = self._get_network_info()
+        current_network, headers = self._get_network_info()
 
         if current_network is None:
             self._create_network()
-            new_network = self._get_network_info()
+            new_network, _ = self._get_network_info()
 
             self.diff["after"] = new_network
 
             return
+
+        etag = headers.get("ETag")
+        if etag is None:
+            raise IncusClientException("Invalid response from Incus server: expected 'ETag' in response headers")
 
         if (
             current_network.get("config", {}) != self.config
             or current_network.get("description", "") != self.description
             or current_network.get("type", "") != self.type
         ):
-            self._update_network()
-            updated_network = self._get_network_info()
+            self._update_network(etag=etag)
+            updated_network, _ = self._get_network_info()
             self.diff["before"] = current_network
             self.diff["after"] = updated_network
 
             return
 
     def _state_absent(self) -> None:
-        current_network = self._get_network_info()
+        current_network, _ = self._get_network_info()
 
         if current_network is None:
             return
 
         self._delete_network()
-        updated_network = self._get_network_info()
+        updated_network, _ = self._get_network_info()
 
         self.diff["before"] = current_network
         self.diff["after"] = updated_network

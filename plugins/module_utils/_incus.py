@@ -1,4 +1,5 @@
 import json
+from email.message import Message
 from http import HTTPMethod
 from urllib.error import HTTPError
 
@@ -21,7 +22,8 @@ class IncusClient:
         method: HTTPMethod = HTTPMethod.GET,
         body_json: dict[str, object] | None = None,
         ok_error_codes: list[int] | None = None,
-    ):
+        request_headers: dict[str, str] | None = None,
+    ) -> tuple[dict[str, object], Message]:
         is_socket: bool = self.url.startswith(("unix:", "/"))
 
         if is_socket:
@@ -32,13 +34,18 @@ class IncusClient:
         socket_path: str | None = self.url.removeprefix("unix:") if is_socket else None
         data = json.dumps(body_json).encode("utf-8") if body_json is not None else None
 
+        headers = {
+            "Content-Type": "application/json",
+            **(request_headers or {}),
+        }
+
         try:
             try:
                 response = open_url(
                     url=request_url,
                     unix_socket=socket_path,
                     method=method.value,
-                    headers={"Content-Type": "application/json"},
+                    headers=headers,
                     data=data,
                 )
             except HTTPError as e:
@@ -46,13 +53,15 @@ class IncusClient:
 
             response_data = response.read()
             response_json = json.loads(response_data)
+            response_headers = response.headers if response.headers is not None else Message()
+
             response_type = response_json.get("type", None)
 
             if response_type == "error":
                 if ok_error_codes is not None and response_json["error_code"] in ok_error_codes:
-                    return response_json
+                    return response_json, response_headers
                 raise IncusClientException(msg=response_json["error"])
-            return response_json
+            return response_json, response_headers
 
         except OSError as e:
             raise IncusClientException(msg=f"error communicating with Incus server: {method.value} {url}: {e}") from e
