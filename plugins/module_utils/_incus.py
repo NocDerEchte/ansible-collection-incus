@@ -21,6 +21,7 @@ class IncusClient:
         method: HTTPMethod = HTTPMethod.GET,
         body_json: dict[str, object] | None = None,
         ok_error_codes: list[int] | None = None,
+        request_headers: dict[str, str] | None = None,
     ):
         is_socket: bool = self.url.startswith(("unix:", "/"))
 
@@ -32,13 +33,18 @@ class IncusClient:
         socket_path: str | None = self.url.removeprefix("unix:") if is_socket else None
         data = json.dumps(body_json).encode("utf-8") if body_json is not None else None
 
+        headers = {
+            "Content-Type": "application/json",
+            **(request_headers or {}),
+        }
+
         try:
             try:
                 response = open_url(
                     url=request_url,
                     unix_socket=socket_path,
                     method=method.value,
-                    headers={"Content-Type": "application/json"},
+                    headers=headers,
                     data=data,
                 )
             except HTTPError as e:
