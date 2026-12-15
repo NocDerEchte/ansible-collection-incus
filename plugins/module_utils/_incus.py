@@ -14,7 +14,15 @@ class IncusClientException(Exception):
 
 class IncusClient:
     def __init__(self, url: str):
-        self.url: str = url
+        self._base_url: str
+        self._socket_path: str | None
+
+        if url.startswith(("unix:", "/")):
+            self._base_url = "http://localhost"
+            self._socket_path = url.removeprefix("unix:")
+        else:
+            self._base_url = url.rstrip("/")
+            self._socket_path = None
 
     def do_request(
         self,
@@ -24,14 +32,7 @@ class IncusClient:
         ok_error_codes: list[int] | None = None,
         request_headers: dict[str, str] | None = None,
     ) -> tuple[dict[str, object], Message]:
-        is_socket: bool = self.url.startswith(("unix:", "/"))
-
-        if is_socket:
-            request_url: str = f"http://localhost/{url.lstrip('/')}"
-        else:
-            request_url: str = f"{self.url.rstrip('/')}/{url.lstrip('/')}"
-
-        socket_path: str | None = self.url.removeprefix("unix:") if is_socket else None
+        request_url = f"{self._base_url}/{url.lstrip('/')}"
         data = json.dumps(body_json).encode("utf-8") if body_json is not None else None
 
         headers = {
@@ -43,7 +44,7 @@ class IncusClient:
             try:
                 response = open_url(
                     url=request_url,
-                    unix_socket=socket_path,
+                    unix_socket=self._socket_path,
                     method=method.value,
                     headers=headers,
                     data=data,
