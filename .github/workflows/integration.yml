@@ -113,8 +113,8 @@ jobs:
           apt-cache policy incus incus-client
           sudo -A apt-get install -y incus incus-client
           sudo -A systemctl enable --now incus.socket
-          sudo -A incus admin init --minimal
           sudo -A usermod -aG incus-admin "$(id -un)"
+          sg incus-admin -c 'incus admin init --minimal'
           version="$(sg incus-admin -c 'incus version')"
           printf '%s\n' "$version"
           server_version="$(printf '%s\n' "$version" |
