@@ -98,8 +98,16 @@ class IncusNetworkManagement:
         if etag is None:
             raise IncusClientException("Invalid response from Incus server: expected 'ETag' in response headers")
 
+        current_config = current_network.get("config")
+        if not isinstance(current_config, dict):
+            raise IncusClientException("Invalid response from Incus server: config must be an object")
+
+        config_changed = any(
+            key not in current_config or current_config[key] != value for key, value in self.config.items()
+        )
+
         if (
-            current_network.get("config", {}) != self.config
+            config_changed
             or current_network.get("description", "") != self.description
             or current_network.get("type", "") != self.type
         ):
