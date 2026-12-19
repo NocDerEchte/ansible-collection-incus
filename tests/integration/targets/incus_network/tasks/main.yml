@@ -1,3 +1,4 @@
+---
 - name: Clean up test network
   nocderechte.incus.incus_network:
     name: ansible-test-network
