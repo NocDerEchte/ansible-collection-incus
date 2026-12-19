@@ -1,13 +1,13 @@
 ---
 - name: Clean up test network
   nocderechte.incus.incus_network:
-    name: ansible-test-network
+    name: ansible-test
     state: absent
 
 
 - name: Create test network
   nocderechte.incus.incus_network:
-    name: ansible-test-network
+    name: ansible-test
     config:
       ipv4.address: 100.100.0.1/24
     state: present
@@ -21,7 +21,7 @@
 
 - name: Create test network again with unchanged config
   nocderechte.incus.incus_network:
-    name: ansible-test-network
+    name: ansible-test
     config:
       ipv4.address: 100.100.0.1/24
     state: present
@@ -35,7 +35,7 @@
 
 - name: Update network test => update description
   nocderechte.incus.incus_network:
-    name: ansible-test-network
+    name: ansible-test
     config:
       ipv4.address: 100.100.0.1/24
     state: present
@@ -50,7 +50,7 @@
 
 - name: Update network test => update config
   nocderechte.incus.incus_network:
-    name: ansible-test-network
+    name: ansible-test
     config:
       ipv4.address: 100.100.1.1/24
     state: present
@@ -65,7 +65,7 @@
 
 - name: Clean up test network
   nocderechte.incus.incus_network:
-    name: ansible-test-network
+    name: ansible-test
     state: absent
   register: results
 
