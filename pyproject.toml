@@ -1,36 +1,24 @@
 [project]
 name = "ansible-collection-incus"
-version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
-authors = [
-    { name = "NocDerEchte" }
-]
+version = "0.0.0"
+
 requires-python = ">=3.14"
 dependencies = [
-    "ansible>=15.1.0",
+    "ansible-core>=2.22.1",
+    "antsibull-nox>=1.11.1",
+    "go-task-bin>=3.55.0",
+    "nox>=2026.10.20",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
 
 [dependency-groups]
 dev = [
-    "ansible-lint>=26.11.1",
-    "antsibull-docs>=2.29.2",
-    "go-task-bin>=3.55.0",
-    "pyrefly>=1.5.2",
-    "pytest>=9.2.0",
-    "ruff>=0.17.6",
 ]
 
 [tool.ruff]
 line-length = 120
+target-version = "py39"
 
-[tool.pyrefly]
-project-includes = [
-    "**/*.py*",
-    "**/*.ipynb",
-]
-preset = "strict"
-
-[tool.pytest.ini_options]
-pythonpath = ["."]
-testpaths = ["tests"]
+[tool.uv]
+package = false
