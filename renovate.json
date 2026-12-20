@@ -8,7 +8,7 @@
     "github-actions"
   ],
   "schedule": [
-    "0 12 * * *"
+    "* 12 * * *"
   ],
   "minimumReleaseAge": "3 days",
   "packageRules": [
