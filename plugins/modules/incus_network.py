@@ -1,7 +1,8 @@
 #!/usr/bin/python
 
+from __future__ import annotations
+
 from email.message import Message
-from http import HTTPMethod
 
 from ansible.module_utils.basic import AnsibleModule
 
@@ -54,12 +55,12 @@ class IncusNetworkManagement:
         }
 
         if not self.module.check_mode:
-            self.client.do_request(f"{self.API_BASE_PATH}", method=HTTPMethod.POST, body_json=body_json)
+            self.client.do_request(f"{self.API_BASE_PATH}", method="POST", body_json=body_json)
         self.actions.append("create")
 
     def _delete_network(self) -> None:
         if not self.module.check_mode:
-            self.client.do_request(f"{self.API_BASE_PATH}/{self.name}", method=HTTPMethod.DELETE)
+            self.client.do_request(f"{self.API_BASE_PATH}/{self.name}", method="DELETE")
         self.actions.append("delete")
 
     def _update_network(self, etag: str) -> None:
@@ -75,7 +76,7 @@ class IncusNetworkManagement:
         if not self.module.check_mode:
             self.client.do_request(
                 f"{self.API_BASE_PATH}/{self.name}",
-                method=HTTPMethod.PATCH,
+                method="PATCH",
                 body_json=body_json,
                 request_headers=request_headers,
             )

@@ -1,7 +1,8 @@
+from __future__ import annotations
+
 import json
 from _collections_abc import Iterator
 from email.message import Message
-from http import HTTPMethod
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -125,14 +126,14 @@ def test_override_header_defaults(
 @pytest.mark.parametrize(
     "method",
     [
-        HTTPMethod.GET,
-        HTTPMethod.POST,
-        HTTPMethod.PATCH,
-        HTTPMethod.PUT,
-        HTTPMethod.DELETE,
+        "GET",
+        "POST",
+        "PATCH",
+        "PUT",
+        "DELETE",
     ],
 )
-def test_request_method(mock_open_url: MagicMock, method: HTTPMethod) -> None:
+def test_request_method(mock_open_url: MagicMock, method: str) -> None:
     mock_open_url.return_value = make_response({"type": "sync"})
     client = _incus.IncusClient("unix:/var/lib/incus/unix.socket")
 
