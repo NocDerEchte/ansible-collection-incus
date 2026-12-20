@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from email.message import Message
-from http import HTTPMethod
 from urllib.error import HTTPError
 
 from ansible.module_utils.urls import open_url
@@ -36,7 +35,7 @@ class IncusClient:
     def do_request(
         self,
         path: str,
-        method: HTTPMethod = HTTPMethod.GET,
+        method: str = "GET",
         body_json: dict[str, object] | None = None,
         ok_error_codes: list[int] | None = None,
         request_headers: dict[str, str] | None = None,
