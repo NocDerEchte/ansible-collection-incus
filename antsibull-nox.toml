@@ -1,0 +1,45 @@
+[vcs]
+vcs = "git"
+development_branch = "main"
+
+
+[sessions]
+
+[sessions.lint]
+run_ruff_check = true
+ruff_check_config = "pyproject.toml"
+run_ruff_format = true
+ruff_format_config = "pyproject.toml"
+run_ruff_autofix = true
+ruff_autofix_config = "pyproject.toml"
+ruff_autofix_select = [
+    "I",
+    "RUF022",
+]
+run_isort = false
+run_black = false
+run_flake8 = false
+run_pylint = false
+run_yamllint = false
+run_mypy = false
+
+[sessions.docs_check]
+validate_collection_refs="all"
+
+[sessions.license_check]
+
+[sessions.extra_checks]
+run_no_unwanted_files = true
+no_unwanted_files_module_extensions = [".py"]
+no_unwanted_files_yaml_extensions = [".yml"]
+run_action_groups = true
+run_no_trailing_whitespace = true
+
+[sessions.build_import_check]
+run_galaxy_importer = true
+
+[sessions.ansible_test_sanity]
+include_devel = true
+
+[sessions.ansible_test_units]
+include_devel = true

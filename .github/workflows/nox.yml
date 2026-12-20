@@ -1,0 +1,37 @@
+---
+name: Nox
+
+"on":
+  pull_request: {}
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  nox:
+    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-run.yml@main
+    with:
+      session-name: Run extra sanity tests
+
+  ansible-test-stable:
+    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-matrix.yml@main
+    with:
+      max-ansible-core: "2.22"
+
+  ansible-test-devel:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ansible-community/antsibull-nox@main
+        with:
+          sessions: ansible-test-sanity-devel ansible-test-units-devel
