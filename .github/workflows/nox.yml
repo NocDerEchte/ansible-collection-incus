@@ -15,12 +15,12 @@ permissions:
 
 jobs:
   nox:
-    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-run.yml@main
+    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-run.yml@1.11.1
     with:
       session-name: Run extra sanity tests
 
   ansible-test-stable:
-    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-matrix.yml@main
+    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-matrix.yml@1.11.1
     with:
       max-ansible-core: "2.22"
 
@@ -32,6 +32,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ansible-community/antsibull-nox@main
+      - uses: ansible-community/antsibull-nox@1.11.1
         with:
           sessions: ansible-test-sanity-devel ansible-test-units-devel
