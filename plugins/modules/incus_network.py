@@ -1,5 +1,7 @@
 #!/usr/bin/python
 
+from __future__ import annotations
+
 from email.message import Message
 from http import HTTPMethod
 

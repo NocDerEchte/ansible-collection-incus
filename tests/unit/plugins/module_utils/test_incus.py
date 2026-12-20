@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 from _collections_abc import Iterator
 from email.message import Message
