@@ -1,6 +1,132 @@
 #!/usr/bin/python
 
+# Copyright (c) Niklas Rehm
+# GNU General Public License v3.0+ (see LICENSES/GPL-3.0-or-later.txt or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 from __future__ import annotations
+
+DOCUMENTATION = r"""
+module: incus_network
+short_description: Create, update, and delete Incus networks
+description:
+  - Creates, updates, or removes an Incus network.
+  - Network configuration keys depend on the selected network type.
+author:
+  - Niklas Rehm (@NocDerEchte)
+attributes:
+  check_mode:
+    support: full
+    description:
+      - The module reports whether a change would occur without modifying the target.
+  diff_mode:
+    support: full
+    description:
+      - Returns the network state before and after the operation when available.
+options:
+  name:
+    description:
+      - Name of the Incus network to manage.
+    type: str
+    required: true
+  type:
+    description:
+      - Type of the Incus network.
+      - Cannot be changed for an existing network.
+    type: str
+    default: bridge
+    choices:
+      - bridge
+      - ovn
+      - macvlan
+      - sriov
+      - physical
+  config:
+    description:
+      - Network configuration as an Incus key/value dictionary.
+      - Supported keys depend on O(type).
+      - Use the configuration keys documented for the selected network type.
+    type: dict
+    default: {}
+  description:
+    description:
+      - Human-readable description of the Incus network.
+    type: str
+    default: ""
+notes:
+  - The module requires access to an Incus server through the local socket or an HTTP endpoint.
+  - Configuration examples are not universal because supported keys differ between network types.
+seealso:
+  - name: Incus bridge network documentation
+    description: Configuration reference for bridge networks.
+    link: https://linuxcontainers.org/incus/docs/main/reference/network_bridge/
+  - name: Incus OVN network documentation
+    description: Configuration reference for OVN networks.
+    link: https://linuxcontainers.org/incus/docs/main/reference/network_ovn/
+  - name: Incus macvlan network documentation
+    description: Configuration reference for macvlan networks.
+    link: https://linuxcontainers.org/incus/docs/main/reference/network_macvlan/
+  - name: Incus SR-IOV network documentation
+    description: Configuration reference for SR-IOV networks.
+    link: https://linuxcontainers.org/incus/docs/main/reference/network_sriov/
+  - name: Incus physical network documentation
+    description: Configuration reference for physical networks.
+    link: https://linuxcontainers.org/incus/docs/main/reference/network_physical/
+extends_documentation_fragment:
+  - nocderechte.incus.incus.documentation
+"""
+
+RETURN = r"""
+diff:
+  description:
+    - Network data before and after the operation.
+    - The values are C(null) when no network data is available.
+  returned: always
+  type: dict
+  contains:
+    before:
+      description: Network state before the operation.
+      returned: When a network existed before the operation.
+      type: dict
+    after:
+      description: Network state after the operation.
+      returned: When network data could be retrieved after the operation.
+      type: dict
+"""
+
+EXAMPLES = r"""
+- name: Create a bridge network
+  nocderechte.incus.incus_network:
+    name: ansible-brnet
+    type: bridge
+    config:
+      ipv4.address: 10.10.10.1/24
+      ipv4.nat: "true"
+    description: Managed by Ansible
+    state: present
+
+- name: Update only the network configuration
+  nocderechte.incus.incus_network:
+    name: ansible-brnet
+    type: bridge
+    config:
+      ipv4.address: 10.20.0.1/24
+    description: Managed by Ansible
+
+- name: Remove a network
+  nocderechte.incus.incus_network:
+    name: ansible-brnet
+    state: absent
+
+- name: Manage a network through an HTTP endpoint
+  nocderechte.incus.incus_network:
+    url: https://incus.example.com:8443
+    name: ansible-brnet
+    type: bridge
+    config:
+      ipv4.address: 10.30.0.1/24
+"""
+
 
 from email.message import Message
 
@@ -166,6 +292,7 @@ def main():
             "type": {
                 "type": "str",
                 "required": False,
+                "choices": ["bridge", "ovn", "macvlan", "sriov", "physical"],
                 "default": "bridge",
             },
             "config": {
