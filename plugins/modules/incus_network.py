@@ -215,7 +215,7 @@ class IncusNetworkManagement:
 
         if current_network is None:
             self._create_network()
-            new_network, _ = self._get_network_info()
+            new_network, _headers = self._get_network_info()
 
             self.diff["after"] = new_network
 
@@ -239,20 +239,20 @@ class IncusNetworkManagement:
             or current_network.get("type", "") != self.type
         ):
             self._update_network(etag=etag)
-            updated_network, _ = self._get_network_info()
+            updated_network, _headers = self._get_network_info()
             self.diff["before"] = current_network
             self.diff["after"] = updated_network
 
             return
 
     def _state_absent(self) -> None:
-        current_network, _ = self._get_network_info()
+        current_network, _headers = self._get_network_info()
 
         if current_network is None:
             return
 
         self._delete_network()
-        updated_network, _ = self._get_network_info()
+        updated_network, _headers = self._get_network_info()
 
         self.diff["before"] = current_network
         self.diff["after"] = updated_network
