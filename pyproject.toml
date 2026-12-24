@@ -5,6 +5,7 @@ version = "0.0.0"
 requires-python = ">=3.14"
 dependencies = [
     "ansible-core>=2.22.1",
+    "antsibull-changelog>=0.38.0",
     "antsibull-nox>=1.11.1",
     "go-task-bin>=3.55.0",
     "nox>=2026.10.20",
