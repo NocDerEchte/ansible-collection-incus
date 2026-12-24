@@ -1,0 +1,25 @@
+---
+name: Publish to Ansible Galaxy
+
+"on":
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout release
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Publish collection
+        uses: artis3n/ansible_galaxy_collection@v3
+        with:
+          api_key: ${{ secrets.GALAXY_API_KEY }}
