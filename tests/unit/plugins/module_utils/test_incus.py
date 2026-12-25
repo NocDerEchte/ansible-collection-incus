@@ -6,13 +6,13 @@
 from __future__ import annotations
 
 import json
-from _collections_abc import Iterator
+from collections.abc import Iterator
 from email.message import Message
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from plugins.module_utils import _incus
+from ansible_collections.nocderechte.incus.plugins.module_utils import _incus
 
 API_BASE_PATH = "/1.0/networks"
 DEFAULT_REQUEST_HEADERS = {"Content-Type": "application/json"}
