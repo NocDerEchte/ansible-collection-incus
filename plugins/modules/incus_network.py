@@ -13,6 +13,7 @@ short_description: Create, update, and delete Incus networks
 description:
   - Creates, updates, or removes an Incus network.
   - Network configuration keys depend on the selected network type.
+version_added: "0.1.0"
 author:
   - Niklas Rehm (@NocDerEchte)
 attributes:

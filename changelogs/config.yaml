@@ -10,13 +10,12 @@ changes_file: changelog.yaml
 changes_format: combined
 ignore_other_fragment_extensions: true
 keep_fragments: false
-archive_path_template: fragments/archive/{version}
 mention_ancestor: true
 new_plugins_after_name: removed_features
 notesdir: fragments
 output:
-- file: CHANGELOG.md
-  format: md
+- file: CHANGELOG.rst
+  format: rst
 prelude_section_name: release_summary
 prelude_section_title: Release Summary
 sanitize_changelog: true

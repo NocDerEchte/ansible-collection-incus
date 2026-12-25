@@ -1,0 +1,18 @@
+ancestor: null
+releases:
+  0.1.0:
+    changes:
+      release_summary: 'Initial release of the nocderechte.incus collection.
+
+        This collection is in early development; future 0.x releases may
+
+        introduce breaking changes.
+
+        '
+    fragments:
+    - 0.1.0.yml
+    modules:
+    - description: Create, update, and delete Incus networks.
+      name: incus_network
+      namespace: ''
+    release_date: '2026-12-25'
