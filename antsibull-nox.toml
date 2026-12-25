@@ -31,6 +31,7 @@ run_mypy = false
 validate_collection_refs="all"
 
 [sessions.license_check]
+license_check_extra_ignore_paths = ["LICENSE"]
 
 [sessions.extra_checks]
 run_no_unwanted_files = true
