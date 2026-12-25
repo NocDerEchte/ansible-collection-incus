@@ -1,3 +1,7 @@
+# Copyright (c) Niklas Rehm (@NocDerEchte)
+# GNU General Public License v3.0+ (see LICENSES/GPL-3.0-or-later.txt or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 [vcs]
 vcs = "git"
 development_branch = "main"
@@ -27,6 +31,7 @@ run_mypy = false
 validate_collection_refs="all"
 
 [sessions.license_check]
+license_check_extra_ignore_paths = ["LICENSE"]
 
 [sessions.extra_checks]
 run_no_unwanted_files = true

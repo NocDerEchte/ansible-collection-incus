@@ -1,3 +1,8 @@
+---
+# Copyright (c) Niklas Rehm (@NocDerEchte)
+# GNU General Public License v3.0+ (see LICENSES/GPL-3.0-or-later.txt or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 ### REQUIRED
 
 # The namespace of the collection. This can be a company/brand/organization or product namespace under which all

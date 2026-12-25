@@ -1,13 +1,18 @@
+# Copyright (c) Niklas Rehm (@NocDerEchte)
+# GNU General Public License v3.0+ (see LICENSES/GPL-3.0-or-later.txt or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+
 from __future__ import annotations
 
 import json
-from _collections_abc import Iterator
+from collections.abc import Iterator
 from email.message import Message
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from plugins.module_utils import _incus
+from ansible_collections.nocderechte.incus.plugins.module_utils import _incus
 
 API_BASE_PATH = "/1.0/networks"
 DEFAULT_REQUEST_HEADERS = {"Content-Type": "application/json"}
