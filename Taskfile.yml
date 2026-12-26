@@ -8,3 +8,10 @@ version: 3
 tasks:
   install:
     cmd: ansible-galaxy collection install . --force
+  documentation:
+    env:
+      ANSIBLE_COLLECTIONS_PATH: "{{.ROOT_DIR}}"
+    cmds:
+      - mkdir -p -m 0755 documentation/rst
+      - antsibull-docs --config-file antsibull-docs.cfg collection --squash-hierarchy --cleanup similar-files --use-current --dest-dir documentation/rst nocderechte.incus
+      - sphinx-build -M html documentation/rst documentation/build -c . -W --keep-going
