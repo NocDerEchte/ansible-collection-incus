@@ -146,3 +146,18 @@ def test_request_method(mock_open_url: MagicMock, method: str) -> None:
 
     mock_open_url.assert_called_once()
     assert mock_open_url.call_args.kwargs["method"] == method
+
+
+def test_request_wraps_os_error(mock_open_url: MagicMock) -> None:
+    error = OSError("connection failed")
+    mock_open_url.side_effect = error
+    client = _incus.IncusClient("unix:/var/lib/incus/unix.socket")
+
+    with pytest.raises(_incus.IncusClientException) as exc_info:
+        client.do_request(API_BASE_PATH, method="GET")
+
+    assert "error" in exc_info.value.msg
+    assert "GET" in exc_info.value.msg
+    assert API_BASE_PATH in exc_info.value.msg
+
+    assert exc_info.value.__cause__ is error
