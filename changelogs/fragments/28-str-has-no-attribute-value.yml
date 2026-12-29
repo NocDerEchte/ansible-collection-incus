@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Incus modules - fix an AttributeError caused by accessing the value attribute of a string in the shared client when raising a IncusClientException with custom message.
