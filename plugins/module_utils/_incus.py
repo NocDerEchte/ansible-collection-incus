@@ -78,4 +78,4 @@ class IncusClient:
             return response_json, response_headers
 
         except OSError as e:
-            raise IncusClientException(msg=f"error communicating with Incus server: {method.value} {path}: {e}") from e
+            raise IncusClientException(msg=f"error communicating with Incus server: {method} {path}: {e}") from e
