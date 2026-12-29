@@ -20,11 +20,11 @@ jobs:
 
     steps:
       - name: Checkout release
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.release.tag_name }}
 
       - name: Publish collection
-        uses: artis3n/ansible_galaxy_collection@v3
+        uses: artis3n/ansible_galaxy_collection@b547bf9b161c9909fdd0e0d44029e8dfbe87e8f9 # v3
         with:
           api_key: ${{ secrets.GALAXY_API_KEY }}
