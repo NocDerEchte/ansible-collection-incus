@@ -19,12 +19,12 @@ permissions:
 
 jobs:
   nox:
-    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-run.yml@1.11.1
+    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-run.yml@2408e4bf7fbcb80ee5ad702fce9551dcaaba0f34 # 1.11.2
     with:
       session-name: Run extra sanity tests
 
   ansible-test-stable:
-    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-matrix.yml@1.11.1
+    uses: ansible-community/antsibull-nox/.github/workflows/reusable-nox-matrix.yml@2408e4bf7fbcb80ee5ad702fce9551dcaaba0f34 # 1.11.2
     with:
       max-ansible-core: "2.22"
 
@@ -32,10 +32,10 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: ansible-community/antsibull-nox@1.11.1
+      - uses: ansible-community/antsibull-nox@2408e4bf7fbcb80ee5ad702fce9551dcaaba0f34 # 1.11.2
         with:
           sessions: ansible-test-sanity-devel ansible-test-units-devel
