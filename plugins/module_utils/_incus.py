@@ -21,7 +21,14 @@ class IncusClientException(Exception):
 class IncusClient:
     VALID_ENDPOINT_PREFIXES = ("unix:", "/", "http://", "https://")
 
-    def __init__(self, url: str):
+    def __init__(
+        self,
+        url: str,
+        client_key: str | None = None,
+        client_cert: str | None = None,
+        validate_certs: bool = True,
+        ca_path: str | None = None,
+    ):
         self._base_url: str
         self._socket_path: str | None
 
@@ -36,6 +43,11 @@ class IncusClient:
         else:
             self._base_url = url.rstrip("/")
             self._socket_path = None
+
+        self.client_key = client_key
+        self.client_cert = client_cert
+        self.validate_certs = validate_certs
+        self.ca_path = ca_path
 
     def do_request(
         self,
@@ -61,6 +73,10 @@ class IncusClient:
                     method=method,
                     headers=headers,
                     data=data,
+                    client_key=self.client_key,
+                    client_cert=self.client_cert,
+                    validate_certs=self.validate_certs,
+                    ca_path=self.ca_path,
                 )
             except HTTPError as e:
                 response = e

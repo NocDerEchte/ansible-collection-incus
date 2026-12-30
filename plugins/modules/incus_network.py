@@ -129,7 +129,7 @@ EXAMPLES = r"""
       ipv4.address: 10.30.0.1/24
 """
 
-
+import os
 from email.message import Message
 
 from ansible.module_utils.basic import AnsibleModule
@@ -150,12 +150,24 @@ class IncusNetworkManagement:
         self.config: dict[str, object] = self.module.params["config"]
         self.description = self.module.params["description"]
 
+        self.validate_certs = self.module.params["validate_certs"]
+        self.ca_path = self.module.params["ca_path"]
+
+        self.client_key = self.module.params["client_key"]
+        if self.client_key is None:
+            user_home = os.environ["HOME"]
+            self.client_key = f"{user_home}/.config/incus/client.key"
+
+        self.client_cert = self.module.params["client_cert"]
+        if self.client_cert is None:
+            user_home = os.environ["HOME"]
+            self.client_cert = f"{user_home}/.config/incus/client.crt"
+
         self.STATE_MAP = {
             "present": self._state_present,
             "absent": self._state_absent,
         }
 
-        self.client = IncusClient(self.url)
         self.actions = []
         self.diff = {"before": None, "after": None}
 
@@ -261,6 +273,14 @@ class IncusNetworkManagement:
 
     def run(self) -> None:
         try:
+            self.client = IncusClient(
+                url=self.url,
+                client_key=self.client_key,
+                client_cert=self.client_cert,
+                validate_certs=self.validate_certs,
+                ca_path=self.ca_path,
+            )
+
             func = self.STATE_MAP[self.state]
 
             func()
@@ -290,6 +310,22 @@ def main():
                 "type": "str",
                 "required": False,
                 "default": "unix:/var/lib/incus/unix.socket",
+            },
+            "client_key": {
+                "type": "path",
+                "required": False,
+            },
+            "client_cert": {
+                "type": "path",
+                "required": False,
+            },
+            "validate_certs": {
+                "type": "bool",
+                "default": True,
+            },
+            "ca_path": {
+                "type": "path",
+                "required": False,
             },
             "type": {
                 "type": "str",

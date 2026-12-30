@@ -13,6 +13,28 @@ options:
       - Remote servers use C(http://) or C(https://) URLs.
     type: str
     default: unix:/var/lib/incus/unix.socket
+  client_key:
+    description:
+      - The client certificate key file path.
+      - If not specified, it defaults to C(${HOME}/.config/incus/client.key).
+    type: path
+  client_cert:
+    description:
+      - The client certificate file path.
+      - If not specified, it defaults to C(${HOME}/.config/incus/client.crt).
+    type: path
+  validate_certs:
+    description:
+      - If set to V(true), skip tls verification.
+    type: bool
+    default: True
+  ca_path:
+    description:
+      - Whether to verify the TLS certificate presented by the remote Incus server.
+      - Set to V(false) to disable certificate verification; this is not recommended for production.
+      - Use O(ca_path) to provide a CA certificate when the server certificate is not trusted by the system.
+      - This option applies only to HTTPS connections.
+    type: path
   state:
     description:
       - Whether the network should exist.
